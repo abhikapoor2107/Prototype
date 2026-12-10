@@ -438,7 +438,7 @@
   <div class="phone-frame" role="application" aria-label="Exam Week Without the Crash Prototype">
     <!-- Top Status Bar -->
     <header class="status-bar">
-      <span id="status-time">01:00 AM</span>
+      <span id="status-time"></span>
       <span id="status-mode">OFFLINE READY</span>
     </header>
 
@@ -735,7 +735,6 @@
       } else {
         nav.classList.add("visible");
         statusTime.textContent = "01:02 AM";
-        statusMode.textContent = "HOSTEL MODE";
       }
 
       document.querySelectorAll(".nav-tab").forEach(tab => {
