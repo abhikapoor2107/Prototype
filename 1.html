@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Week Without the Crash — Mobile Paper Prototype</title>
+  <style>
+    :root {
+      /* Low-glare, eye-friendly late-night palette */
+      --bg-outer: #0d1017;
+      --bg-paper: #141923;
+      --bg-card: #1c2331;
+      --bg-muted: #242c3d;
+      --ink: #e8e6df;
+      --ink-muted: #a3abbd;
+      --border: #313b52;
+      --border-light: #283044;
+      --accent: #7aa2f7;
+      --accent-ink: #0f141f;
+      --sage: #73c991;
+      --amber: #e0af68;
+      --radius: 12px;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-outer);
+      color: var(--ink);
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+      line-height: 1.45;
+    }
+
+    /* Mobile Frame (390x844 standard mobile viewport) */
+    .phone-frame {
+      width: 100%;
+      max-width: 390px;
+      height: 844px;
+      max-height: 94dvh;
+      background-color: var(--bg-paper);
+      border: 1.5px solid var(--border);
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 440px) {
+      body {
+        padding: 0;
+        background-color: var(--bg-paper);
+      }
+      .phone-frame {
+        max-width: 100%;
+        height: 100dvh;
+        max-height: 100dvh;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+    }
+
+    /* Status Bar */
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border-light);
+      background-color: var(--bg-card);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      flex-shrink: 0;
+    }
+
+    #status-mode {
+      color: var(--sage);
+    }
+
+    /* Main Content Area */
+    main {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* Typography */
+    h1 {
+      font-size: 22px;
+      line-height: 1.25;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    h2 {
+      font-size: 17px;
+      line-height: 1.25;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    p {
+      font-size: 14px;
+      color: var(--ink-muted);
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+    }
+
+    /* Soft Low-Glare Cards & Badges */
+    .wire-box {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+    }
+
+    .wire-box-dashed {
+      background-color: rgba(36, 44, 61, 0.55);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(115, 201, 145, 0.35);
+      background-color: rgba(115, 201, 145, 0.12);
+      color: var(--sage);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* Buttons (wide, one-handed, >= 46px tap target) */
+    button {
+      font-family: var(--font-sans);
+      cursor: pointer;
+      min-height: 46px;
+      border-radius: var(--radius);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      transition: transform 120ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    :where(button, [tabindex="0"]):focus-visible {
+      outline: 2.5px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      width: 100%;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .btn-primary:hover {
+      background-color: #8fb3ff;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--ink);
+      width: 100%;
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--bg-muted);
+      border-color: #445270;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-sm {
+      min-height: 40px;
+      padding: 6px 12px;
+      font-size: 13px;
+      width: auto;
+    }
+
+    /* Welcome Screen Specifics */
+    .welcome-center {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin: auto 0;
+    }
+
+    .mr-badge {
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 16px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+    }
+
+    .mr-badge strong {
+      display: block;
+      font-size: 20px;
+      color: var(--accent);
+      margin-bottom: 4px;
+    }
+
+    /* Top Nav Header inside inner screens */
+    .screen-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    /* Lists */
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .list-btn {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      text-align: left;
+      background-color: var(--bg-card);
+      color: var(--ink);
+      width: 100%;
+      padding: 13px 14px;
+    }
+
+    .list-btn:hover {
+      background-color: var(--bg-muted);
+    }
+
+    .list-btn .sub {
+      display: block;
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    /* Summary Bullets */
+    .summary-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      font-size: 15px;
+      color: var(--ink);
+    }
+
+    .summary-list strong {
+      color: var(--accent);
+    }
+
+    /* Flashcard (Full-card tap to flip) */
+    .flashcard {
+      width: 100%;
+      min-height: 240px;
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .flashcard:hover {
+      border-color: var(--accent);
+    }
+
+    .flashcard-body {
+      margin: auto 0;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .flashcard-formula {
+      font-family: var(--font-mono);
+      background-color: var(--bg-muted);
+      border: 1px solid var(--border);
+      color: var(--sage);
+      padding: 10px;
+      border-radius: 8px;
+      margin-top: 12px;
+      font-size: 16px;
+    }
+
+    .flag-btn.flagged {
+      background-color: rgba(224, 175, 104, 0.18);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Recall Check Items */
+    .recall-item {
+      border: 1px solid var(--border);
+      background-color: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .recall-q {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .recall-a {
+      font-size: 13px;
+      font-family: var(--font-mono);
+      background-color: var(--bg-muted);
+      color: var(--sage);
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+
+    .recall-item.revealed .recall-a {
+      display: block;
+    }
+
+    /* Bottom Footer Navigation (Screens 2-7) */
+    .bottom-nav {
+      display: none;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border-light);
+      background-color: var(--bg-card);
+      flex-shrink: 0;
+    }
+
+    .bottom-nav.visible {
+      display: grid;
+    }
+
+    .nav-tab {
+      border: none;
+      border-radius: 0;
+      border-right: 1px solid var(--border-light);
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 12px;
+      min-height: 48px;
+      padding: 8px 4px;
+    }
+
+    .nav-tab:last-child {
+      border-right: none;
+    }
+
+    .nav-tab[aria-current="page"] {
+      background-color: var(--bg-muted);
+      color: var(--accent);
+      box-shadow: inset 0 2px 0 var(--accent);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      button {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame" role="application" aria-label="Exam Week Without the Crash Prototype">
+    <!-- Top Status Bar -->
+    <header class="status-bar">
+      <span id="status-time">01:00 AM</span>
+      <span id="status-mode">OFFLINE READY</span>
+    </header>
+
+    <!-- Live announcements for assistive tech -->
+    <div id="live-announcer" class="sr-only" aria-live="polite"></div>
+
+    <main>
+      <!-- SCREEN 1/7: WELCOME SCREEN -->
+      <section id="screen-welcome" class="screen active" aria-labelledby="welcome-title">
+        <div class="welcome-center">
+          <p class="kicker">EXAM WEEK WITHOUT THE CRASH</p>
+          <h1 id="welcome-title">Revise smart.<br>Keep your sleep.</h1>
+          <p>Short summaries, formula cards, and quick recall checks for hostel exam nights.</p>
+
+          <div class="mr-badge">
+            <strong>[ MR ]</strong>
+            <span>Micro-Revision Tool</span>
+          </div>
+
+          <p>Built for late-night LPU hostel study without rereading loops.</p>
+
+          <button type="button" class="btn-primary" onclick="goTo('screen-home')">
+            Start Quick Revision
+          </button>
+
+          <p class="kicker">Works offline with cached study decks</p>
+        </div>
+      </section>
+
+      <!-- SCREEN 2/7: HOME DASHBOARD -->
+      <section id="screen-home" class="screen" aria-labelledby="home-title">
+        <div>
+          <span class="pill">OFFLINE READY • Saved decks available</span>
+        </div>
+        <div>
+          <h1 id="home-title">Home Dashboard</h1>
+          <p>Late-night revision ready for your next exam.</p>
+        </div>
+
+        <div class="wire-box stack">
+          <span class="kicker">Upcoming Exam Deck</span>
+          <strong>Data Structures — Unit 2: Trees &amp; Heaps</strong>
+          <p>Exam at 9:30 AM • 3-bullet summary + 4 formula cards</p>
+          <button type="button" class="btn-primary" onclick="openDeck('dsa-u2', 'screen-summary')">
+            Continue Last Deck
+          </button>
+        </div>
+
+        <div class="stack">
+          <button type="button" class="list-btn" onclick="goTo('screen-selector')">
+            <span>
+              <strong>Quick Summaries &amp; Decks</strong>
+              <span class="sub">Pick subject and syllabus unit</span>
+            </span>
+            <span aria-hidden="true">→</span>
+          </button>
+
+          <button type="button" class="list-btn" onclick="openFlaggedScreen()">
+            <span>
+              <strong>Flagged Cards Review</strong>
+              <span class="sub" id="home-flagged-sub">Review only difficult formulas</span>
+            </span>
+            <span class="pill" id="home-flagged-count">0</span>
+          </button>
+        </div>
+
+        <div class="wire-box-dashed stack">
+          <span class="kicker">Past Revision History</span>
+          <p id="history-log">• Discrete Math (Unit 1) — Completed &amp; Rested</p>
+        </div>
+      </section>
+
+      <!-- SCREEN 3/7: SUBJECT & MODULE SELECTOR -->
+      <section id="screen-selector" class="screen" aria-labelledby="selector-title">
+        <div class="screen-header">
+          <button type="button" class="btn-secondary btn-sm" onclick="goTo('screen-home')">← Back</button>
+          <span class="pill">CACHED OFFLINE</span>
+        </div>
+
+        <div>
+          <h1 id="selector-title">Select Subject &amp; Unit</h1>
+          <p>Choose a focused module for a 10-minute review.</p>
+        </div>
+
+        <div class="stack" id="deck-list">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- SCREEN 4/7: QUICK SUMMARY CARD -->
+      <section id="screen-summary" class="screen" aria-labelledby="summary-title">
+        <div class="screen-header">
+          <button type="button" class="btn-secondary btn-sm" onclick="goTo('screen-selector')">← Units</button>
+          <span class="kicker" id="summary-deck-label">UNIT SUMMARY</span>
+        </div>
+
+        <div>
+          <h1 id="summary-title">Quick Summary</h1>
+          <p>Three key concepts — no dense paragraphs.</p>
+        </div>
+
+        <div class="wire-box">
+          <ul class="summary-list" id="summary-bullets">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+
+        <div style="margin-top: auto;" class="stack">
+          <button type="button" class="btn-primary" onclick="startFlashcards()">
+            Practice Formula Flashcards →
+          </button>
+          <button type="button" class="btn-secondary" onclick="goTo('screen-recall')">
+            Skip to Recall Check
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 5/7: MICRO-REVISION FLASHCARDS -->
+      <section id="screen-flashcards" class="screen" aria-labelledby="fc-title">
+        <div class="screen-header">
+          <button type="button" class="btn-secondary btn-sm" onclick="goTo('screen-summary')">← Summary</button>
+          <span class="pill" id="fc-progress">Card 1 / 4</span>
+        </div>
+
+        <h1 id="fc-title" class="sr-only">Formula Flashcards</h1>
+
+        <button type="button" class="flashcard" id="fc-card" onclick="flipCard()" aria-pressed="false">
+          <span class="kicker" id="fc-side-label">PROMPT • TAP CARD TO FLIP</span>
+          <div class="flashcard-body" id="fc-content">
+            Loading...
+          </div>
+          <span class="kicker" id="fc-hint">Tap anywhere on card to reveal</span>
+        </button>
+
+        <button type="button" class="btn-secondary flag-btn" id="fc-flag-btn" onclick="toggleFlagCurrent()">
+          ⚑ Flag for Last-Minute Review
+        </button>
+
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="prevCard()">← Previous</button>
+          <button type="button" class="btn-secondary" onclick="nextCard()">Next →</button>
+        </div>
+
+        <button type="button" class="btn-primary" onclick="goTo('screen-recall')" style="margin-top: auto;">
+          Complete Unit Recall Check
+        </button>
+      </section>
+
+      <!-- SCREEN 6/7: FLAGGED CARDS REVIEW -->
+      <section id="screen-flagged" class="screen" aria-labelledby="flagged-title">
+        <div class="screen-header">
+          <button type="button" class="btn-secondary btn-sm" onclick="goTo('screen-home')">← Home</button>
+          <span class="pill" id="flagged-remaining">0 Remaining</span>
+        </div>
+
+        <div>
+          <h1 id="flagged-title">Flagged Cards Review</h1>
+          <p>Focus only on formulas you marked difficult.</p>
+        </div>
+
+        <div id="flagged-active-area" class="stack" style="flex: 1;">
+          <button type="button" class="flashcard" id="flagged-card" onclick="flipFlaggedCard()" aria-pressed="false">
+            <span class="kicker" id="flagged-side-label">FLAGGED PROMPT • TAP TO FLIP</span>
+            <div class="flashcard-body" id="flagged-content">
+              No flagged cards.
+            </div>
+            <span class="kicker" id="flagged-deck-name"></span>
+          </button>
+
+          <button type="button" class="btn-primary" onclick="unflagCurrent()">
+            ✓ Unflag (Mark Mastered)
+          </button>
+
+          <button type="button" class="btn-secondary" onclick="nextFlaggedCard()">
+            Skip to Next Flagged →
+          </button>
+        </div>
+
+        <div id="flagged-empty-area" class="wire-box-dashed stack" style="display: none; text-align: center; margin: auto 0;">
+          <strong>All Flagged Cards Mastered!</strong>
+          <p>You have cleared every difficult formula in your queue.</p>
+          <button type="button" class="btn-primary" onclick="goTo('screen-recall')">
+            Run Final Recall Check
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 7/7: RECALL CHECK & SESSION COMPLETE -->
+      <section id="screen-recall" class="screen" aria-labelledby="recall-title">
+        <div class="screen-header">
+          <button type="button" class="btn-secondary btn-sm" onclick="goTo('screen-flashcards')">← Cards</button>
+          <span class="pill">3-ITEM CHECK</span>
+        </div>
+
+        <div>
+          <h1 id="recall-title">Quick Recall Check</h1>
+          <p>Tap each question to verify retention before sleeping.</p>
+        </div>
+
+        <div class="stack" id="recall-list">
+          <!-- Populated by JS -->
+        </div>
+
+        <div id="sleep-closure" class="wire-box-dashed stack" style="display: none; text-align: center;">
+          <strong>Session Complete — Time to Rest</strong>
+          <p>You revised key concepts and flagged weak spots. Protect your sleep window for morning recall.</p>
+          <button type="button" class="btn-secondary" onclick="goTo('screen-home')">
+            Return to Home Dashboard
+          </button>
+        </div>
+
+        <button type="button" class="btn-primary" id="sleep-btn" onclick="completeSession()" style="margin-top: auto;">
+          Done &amp; Go to Sleep
+        </button>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation (Visible on Screens 2–7) -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Main Navigation">
+      <button type="button" class="nav-tab" data-target="screen-home" onclick="goTo('screen-home')">Home</button>
+      <button type="button" class="nav-tab" data-target="screen-selector" onclick="goTo('screen-selector')">Decks</button>
+      <button type="button" class="nav-tab" data-target="screen-flagged" onclick="openFlaggedScreen()">Flagged (<span id="nav-flag-count">0</span>)</button>
+    </nav>
+  </div>
+
+  <script>
+    const DECKS = [
+      {
+        id: "dsa-u2",
+        subject: "Data Structures",
+        unit: "Unit 2: Trees & Heaps",
+        summary: [
+          "<strong>Binary Search Tree (BST):</strong> Left child &lt; Root &lt; Right child; inorder traversal yields sorted order.",
+          "<strong>AVL Balance Factor:</strong> Height(Left) − Height(Right) must stay in {−1, 0, +1} via rotations.",
+          "<strong>Min-Heap Property:</strong> Parent key is always &le; children; insertion and extract-min run in O(log n)."
+        ],
+        cards: [
+          { id: "dsa-1", q: "BST Average vs Worst-Case Search Time?", a: "Average: O(log n)", formula: "Worst (skewed): O(n)" },
+          { id: "dsa-2", q: "Max nodes in a binary tree of height h?", a: "Root at height 0", formula: "Max Nodes = 2^(h+1) - 1" },
+          { id: "dsa-3", q: "Array index of Left & Right child in 0-indexed Heap?", a: "For node at index i:", formula: "Left = 2i + 1, Right = 2i + 2" },
+          { id: "dsa-4", q: "Time complexity to build a heap (Heapify)?", a: "Bottom-up construction", formula: "O(n) linear time" }
+        ],
+        recall: [
+          { q: "Which BST traversal outputs sorted keys?", a: "Inorder Traversal (Left → Root → Right)" },
+          { q: "What triggers an AVL rotation?", a: "|Balance Factor| > 1" },
+          { q: "Time complexity of Heap Extract-Min?", a: "O(log n)" }
+        ]
+      },
+      {
+        id: "math-u3",
+        subject: "Engineering Math",
+        unit: "Unit 3: Laplace & Transforms",
+        summary: [
+          "<strong>Linearity:</strong> L{af(t) + bg(t)} = aF(s) + bG(s) splits complex terms into basic table lookups.",
+          "<strong>First Shifting Theorem:</strong> Multiplying f(t) by e^(at) shifts s to (s − a) in F(s).",
+          "<strong>Derivative Rule:</strong> Converts differential equations into algebraic equations in s-domain."
+        ],
+        cards: [
+          { id: "math-1", q: "Laplace Transform of t^n (n = integer)?", a: "Power rule", formula: "L{t^n} = n! / s^(n+1)" },
+          { id: "math-2", q: "Laplace Transform of sin(at)?", a: "Sine transform", formula: "L{sin(at)} = a / (s^2 + a^2)" },
+          { id: "math-3", q: "Laplace Transform of cos(at)?", a: "Cosine transform", formula: "L{cos(at)} = s / (s^2 + a^2)" }
+        ],
+        recall: [
+          { q: "What does e^(at) do in the s-domain?", a: "Shifts s to (s - a)" },
+          { q: "Formula for L{1}?", a: "1 / s (for s > 0)" },
+          { q: "Formula for L{e^(at)}?", a: "1 / (s - a)" }
+        ]
+      }
+    ];
+
+    let currentDeck = DECKS[0];
+    let cardIndex = 0;
+    let isFlipped = false;
+    let flaggedIds = new Set(["dsa-2"]); // Pre-seed 1 flagged card for immediate testing
+    let flaggedIndex = 0;
+    let isFlaggedFlipped = false;
+
+    function announce(msg) {
+      document.getElementById("live-announcer").textContent = msg;
+    }
+
+    function goTo(screenId) {
+      document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+      document.getElementById(screenId).classList.add("active");
+
+      const nav = document.getElementById("bottom-nav");
+      const statusMode = document.getElementById("status-mode");
+      const statusTime = document.getElementById("status-time");
+
+      if (screenId === "screen-welcome") {
+        nav.classList.remove("visible");
+        statusTime.textContent = "01:00 AM";
+        statusMode.textContent = "OFFLINE READY";
+      } else {
+        nav.classList.add("visible");
+        statusTime.textContent = "01:02 AM";
+        statusMode.textContent = "HOSTEL MODE";
+      }
+
+      document.querySelectorAll(".nav-tab").forEach(tab => {
+        if (tab.dataset.target === screenId) {
+          tab.setAttribute("aria-current", "page");
+        } else {
+          tab.removeAttribute("aria-current");
+        }
+      });
+
+      if (screenId === "screen-selector") renderSelector();
+      if (screenId === "screen-summary") renderSummary();
+      if (screenId === "screen-recall") renderRecall();
+      updateFlagCounts();
+    }
+
+    function openDeck(deckId, targetScreen) {
+      currentDeck = DECKS.find(d => d.id === deckId) || DECKS[0];
+      cardIndex = 0;
+      isFlipped = false;
+      goTo(targetScreen);
+      if (targetScreen === "screen-flashcards") renderFlashcard();
+    }
+
+    function renderSelector() {
+      const container = document.getElementById("deck-list");
+      container.innerHTML = "";
+      DECKS.forEach(deck => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "list-btn";
+        btn.innerHTML = `
+          <span>
+            <strong>${deck.subject}</strong>
+            <span class="sub">${deck.unit} • ${deck.cards.length} cards</span>
+          </span>
+          <span aria-hidden="true">→</span>
+        `;
+        btn.onclick = () => openDeck(deck.id, "screen-summary");
+        container.appendChild(btn);
+      });
+    }
+
+    function renderSummary() {
+      document.getElementById("summary-deck-label").textContent = currentDeck.subject.toUpperCase();
+      document.getElementById("summary-title").textContent = currentDeck.unit;
+      const ul = document.getElementById("summary-bullets");
+      ul.innerHTML = currentDeck.summary.map(item => `<li>${item}</li>`).join("");
+    }
+
+    function startFlashcards() {
+      cardIndex = 0;
+      isFlipped = false;
+      goTo("screen-flashcards");
+      renderFlashcard();
+    }
+
+    function renderFlashcard() {
+      const card = currentDeck.cards[cardIndex];
+      document.getElementById("fc-progress").textContent = `Card ${cardIndex + 1} / ${currentDeck.cards.length}`;
+      const cardEl = document.getElementById("fc-card");
+      cardEl.setAttribute("aria-pressed", String(isFlipped));
+
+      const sideLabel = document.getElementById("fc-side-label");
+      const content = document.getElementById("fc-content");
+      const hint = document.getElementById("fc-hint");
+
+      if (!isFlipped) {
+        sideLabel.textContent = "PROMPT • TAP CARD TO FLIP";
+        content.innerHTML = card.q;
+        hint.textContent = "Tap anywhere on card to reveal formula";
+      } else {
+        sideLabel.textContent = "ANSWER • TAP TO FLIP BACK";
+        content.innerHTML = `<div>${card.a}</div><div class="flashcard-formula">${card.formula}</div>`;
+        hint.textContent = "Tap to return to prompt";
+      }
+
+      const flagBtn = document.getElementById("fc-flag-btn");
+      const flagged = flaggedIds.has(card.id);
+      flagBtn.classList.toggle("flagged", flagged);
+      flagBtn.textContent = flagged ? "⚑ Flagged for Last-Minute Review" : "⚑ Flag for Last-Minute Review";
+    }
+
+    function flipCard() {
+      isFlipped = !isFlipped;
+      renderFlashcard();
+    }
+
+    function prevCard() {
+      cardIndex = (cardIndex - 1 + currentDeck.cards.length) % currentDeck.cards.length;
+      isFlipped = false;
+      renderFlashcard();
+    }
+
+    function nextCard() {
+      cardIndex = (cardIndex + 1) % currentDeck.cards.length;
+      isFlipped = false;
+      renderFlashcard();
+    }
+
+    function toggleFlagCurrent() {
+      const card = currentDeck.cards[cardIndex];
+      if (flaggedIds.has(card.id)) {
+        flaggedIds.delete(card.id);
+        announce("Card unflagged.");
+      } else {
+        flaggedIds.add(card.id);
+        announce("Card flagged for last-minute review.");
+      }
+      updateFlagCounts();
+      renderFlashcard();
+    }
+
+    function getAllFlaggedCards() {
+      const list = [];
+      DECKS.forEach(d => {
+        d.cards.forEach(c => {
+          if (flaggedIds.has(c.id)) {
+            list.push({ ...c, deckName: `${d.subject} • ${d.unit}` });
+          }
+        });
+      });
+      return list;
+    }
+
+    function updateFlagCounts() {
+      const count = flaggedIds.size;
+      document.getElementById("home-flagged-count").textContent = count;
+      document.getElementById("nav-flag-count").textContent = count;
+    }
+
+    function openFlaggedScreen() {
+      flaggedIndex = 0;
+      isFlaggedFlipped = false;
+      goTo("screen-flagged");
+      renderFlagged();
+    }
+
+    function renderFlagged() {
+      const items = getAllFlaggedCards();
+      document.getElementById("flagged-remaining").textContent = `${items.length} Remaining`;
+      const activeArea = document.getElementById("flagged-active-area");
+      const emptyArea = document.getElementById("flagged-empty-area");
+
+      if (items.length === 0) {
+        activeArea.style.display = "none";
+        emptyArea.style.display = "flex";
+        return;
+      }
+
+      activeArea.style.display = "flex";
+      emptyArea.style.display = "none";
+      if (flaggedIndex >= items.length) flaggedIndex = 0;
+
+      const card = items[flaggedIndex];
+      const cardEl = document.getElementById("flagged-card");
+      cardEl.setAttribute("aria-pressed", String(isFlaggedFlipped));
+
+      if (!isFlaggedFlipped) {
+        document.getElementById("flagged-side-label").textContent = `FLAGGED (${flaggedIndex + 1}/${items.length}) • TAP TO FLIP`;
+        document.getElementById("flagged-content").innerHTML = card.q;
+      } else {
+        document.getElementById("flagged-side-label").textContent = "ANSWER • TAP TO FLIP BACK";
+        document.getElementById("flagged-content").innerHTML = `<div>${card.a}</div><div class="flashcard-formula">${card.formula}</div>`;
+      }
+      document.getElementById("flagged-deck-name").textContent = card.deckName;
+    }
+
+    function flipFlaggedCard() {
+      isFlaggedFlipped = !isFlaggedFlipped;
+      renderFlagged();
+    }
+
+    function unflagCurrent() {
+      const items = getAllFlaggedCards();
+      if (items.length === 0) return;
+      flaggedIds.delete(items[flaggedIndex].id);
+      isFlaggedFlipped = false;
+      updateFlagCounts();
+      renderFlagged();
+      announce("Marked card as mastered.");
+    }
+
+    function nextFlaggedCard() {
+      const items = getAllFlaggedCards();
+      if (items.length === 0) return;
+      flaggedIndex = (flaggedIndex + 1) % items.length;
+      isFlaggedFlipped = false;
+      renderFlagged();
+    }
+
+    function renderRecall() {
+      document.getElementById("sleep-closure").style.display = "none";
+      document.getElementById("sleep-btn").style.display = "block";
+      const list = document.getElementById("recall-list");
+      list.innerHTML = "";
+      currentDeck.recall.forEach((item, idx) => {
+        const box = document.createElement("div");
+        box.className = "recall-item";
+        box.innerHTML = `
+          <div class="recall-q">${idx + 1}. ${item.q}</div>
+          <div class="recall-a">${item.a}</div>
+          <button type="button" class="btn-secondary btn-sm" onclick="this.parentElement.classList.toggle('revealed')">
+            Reveal / Hide Answer
+          </button>
+        `;
+        list.appendChild(box);
+      });
+    }
+
+    function completeSession() {
+      document.getElementById("sleep-closure").style.display = "flex";
+      document.getElementById("sleep-btn").style.display = "none";
+      document.getElementById("history-log").textContent = `• ${currentDeck.subject} (${currentDeck.unit}) — Completed & Rested`;
+      announce("Revision session complete. Time to rest.");
+    }
+
+    // Initialize counts
+    updateFlagCounts();
+  </script>
+</body>
+</html>
